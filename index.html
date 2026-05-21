@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mouse Point Rush</title>
+  <style>
+    :root {
+      --ink: #f7fbff;
+      --muted: #a8b5c4;
+      --panel: rgba(7, 12, 20, 0.72);
+      --line: rgba(255, 255, 255, 0.16);
+      --mint: #69f0ae;
+      --cyan: #45d7ff;
+      --pink: #ff5f8f;
+      --gold: #ffd166;
+      --violet: #a78bfa;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+    }
+
+    body {
+      margin: 0;
+      overflow: hidden;
+      color: var(--ink);
+      cursor: none;
+      font-family: "Segoe UI", "Noto Sans KR", Arial, sans-serif;
+      background:
+        radial-gradient(circle at 70% 20%, rgba(255, 95, 143, 0.18), transparent 28%),
+        radial-gradient(circle at 18% 78%, rgba(69, 215, 255, 0.16), transparent 30%),
+        linear-gradient(145deg, #071017 0%, #101626 48%, #07090f 100%);
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+
+    .hud {
+      position: fixed;
+      z-index: 3;
+      top: 18px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      pointer-events: none;
+    }
+
+    .title {
+      display: grid;
+      gap: 4px;
+      min-width: 180px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 3vw, 2.35rem);
+      font-weight: 900;
+      letter-spacing: 0;
+      line-height: 1;
+    }
+
+    .state {
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(72px, 1fr));
+      gap: 8px;
+      width: min(560px, 58vw);
+    }
+
+    .stat {
+      min-width: 0;
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: 0 16px 46px rgba(0, 0, 0, 0.22);
+      backdrop-filter: blur(18px);
+    }
+
+    .stat span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.66rem;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .stat strong {
+      display: block;
+      margin-top: 2px;
+      font-size: clamp(0.98rem, 2vw, 1.18rem);
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .panel {
+      position: fixed;
+      z-index: 5;
+      left: 50%;
+      top: 50%;
+      display: grid;
+      width: min(380px, calc(100vw - 36px));
+      gap: 12px;
+      padding: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      background: rgba(6, 11, 19, 0.9);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.46);
+      text-align: center;
+      transform: translate(-50%, -50%);
+      backdrop-filter: blur(20px);
+    }
+
+    .panel[hidden] {
+      display: none;
+    }
+
+    .panel h2 {
+      margin: 0;
+      font-size: clamp(1.45rem, 7vw, 2.3rem);
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .target-demo {
+      display: grid;
+      place-items: center;
+      width: 74px;
+      height: 74px;
+      margin: 4px auto;
+      border-radius: 50%;
+      color: #081018;
+      background: radial-gradient(circle at 32% 28%, #ffffff, var(--gold) 36%, var(--mint));
+      font-size: 1.55rem;
+      font-weight: 950;
+      box-shadow: 0 0 34px rgba(105, 240, 174, 0.5);
+    }
+
+    .result {
+      color: var(--muted);
+      font-size: 0.94rem;
+      font-weight: 750;
+      line-height: 1.6;
+      font-variant-numeric: tabular-nums;
+    }
+
+    button {
+      display: grid;
+      place-items: center;
+      min-height: 46px;
+      border: 0;
+      border-radius: 8px;
+      color: #061018;
+      background: linear-gradient(135deg, var(--mint), var(--cyan));
+      cursor: pointer;
+      font-size: 0.96rem;
+      font-weight: 950;
+      letter-spacing: 0;
+    }
+
+    .footer {
+      position: fixed;
+      z-index: 3;
+      left: 18px;
+      right: 18px;
+      bottom: 18px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 800;
+      pointer-events: none;
+    }
+
+    @media (max-width: 720px) {
+      .hud {
+        flex-direction: column;
+      }
+
+      .stats {
+        width: 100%;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .footer {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" aria-label="mouse point rush game"></canvas>
+
+  <header class="hud">
+    <div class="title">
+      <h1>MOUSE POINT RUSH</h1>
+      <div class="state" id="stateValue">READY</div>
+    </div>
+
+    <section class="stats" aria-label="game stats">
+      <div class="stat"><span>score</span><strong id="scoreValue">0</strong></div>
+      <div class="stat"><span>time</span><strong id="timeValue">30.0</strong></div>
+      <div class="stat"><span>combo</span><strong id="comboValue">x1.00</strong></div>
+      <div class="stat"><span>level</span><strong id="levelValue">1</strong></div>
+    </section>
+  </header>
+
+  <section class="panel" id="gamePanel">
+    <h2 id="panelTitle">POINT RUSH</h2>
+    <div class="target-demo" id="demoPoint">+5</div>
+    <div class="result" id="panelResult">READY FOR RUSH</div>
+    <button type="button" id="startButton">START GAME</button>
+  </section>
+
+  <footer class="footer">
+    <div id="targetText">NEXT POINT +5</div>
+    <div>POINT 2026</div>
+  </footer>
+
+  <script>
+    const canvas = document.querySelector("#gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const scoreValue = document.querySelector("#scoreValue");
+    const timeValue = document.querySelector("#timeValue");
+    const comboValue = document.querySelector("#comboValue");
+    const levelValue = document.querySelector("#levelValue");
+    const stateValue = document.querySelector("#stateValue");
+    const targetText = document.querySelector("#targetText");
+    const gamePanel = document.querySelector("#gamePanel");
+    const panelTitle = document.querySelector("#panelTitle");
+    const panelResult = document.querySelector("#panelResult");
+    const demoPoint = document.querySelector("#demoPoint");
+    const startButton = document.querySelector("#startButton");
+
+    const colors = ["#69f0ae", "#45d7ff", "#ffd166", "#ff5f8f", "#a78bfa"];
+    const pointLetters = "POINT2026".split("");
+    const maxParticles = 120;
+
+    let width = 0;
+    let height = 0;
+    let pixelRatio = 1;
+    let lastFrame = 0;
+    let spawnClock = 0;
+    let attractClock = 0;
+    let paused = false;
+
+    const mouse = {
+      x: 0,
+      y: 0,
+      targetX: 0,
+      targetY: 0,
+      speed: 0,
+      active: false
+    };
+
+    const player = {
+      x: 0,
+      y: 0,
+      radius: 18,
+      trail: []
+    };
+
+    const game = {
+      status: "ready",
+      score: 0,
+      time: 30,
+      combo: 1,
+      level: 1,
+      eaten: 0,
+      missed: 0,
+      best: 0
+    };
+
+    const points = [];
+    const particles = [];
+    const floatingTexts = [];
+
+    function resize() {
+      pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * pixelRatio);
+      canvas.height = Math.floor(height * pixelRatio);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+      if (!mouse.active) {
+        mouse.x = width / 2;
+        mouse.y = height / 2;
+        mouse.targetX = mouse.x;
+        mouse.targetY = mouse.y;
+        player.x = mouse.x;
+        player.y = mouse.y;
+      }
+    }
+
+    function random(min, max) {
+      return min + Math.random() * (max - min);
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(Math.max(value, min), max);
+    }
+
+    function distance(a, b, c, d) {
+      return Math.hypot(a - c, b - d);
+    }
+
+    function setMouse(x, y) {
+      const oldX = mouse.targetX;
+      const oldY = mouse.targetY;
+      mouse.targetX = x;
+      mouse.targetY = y;
+      mouse.speed = clamp(distance(x, y, oldX, oldY) / 14, 0, 8);
+      mouse.active = true;
+    }
+
+    function createPoint(forceBonus = false) {
+      const safeTop = 120;
+      const safeBottom = 82;
+      const value = forceBonus || Math.random() < 0.12 ? 20 : 5 + game.level * 2;
+      const color = forceBonus ? "#ffd166" : colors[Math.floor(Math.random() * colors.length)];
+      const radius = forceBonus ? 16 : random(10, 15);
+      const angle = random(0, Math.PI * 2);
+      const speed = random(18, 42) + game.level * 4;
+
+      points.push({
+        x: random(36, width - 36),
+        y: random(safeTop, height - safeBottom),
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        radius,
+        value,
+        color,
+        letter: pointLetters[Math.floor(Math.random() * pointLetters.length)],
+        life: random(7, 11),
+        maxLife: 11,
+        pulse: random(0, Math.PI * 2),
+        bonus: value >= 20
+      });
+    }
+
+    function createParticles(x, y, color, amount) {
+      for (let i = 0; i < amount && particles.length < maxParticles; i += 1) {
+        const angle = random(0, Math.PI * 2);
+        const speed = random(70, 230);
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          radius: random(2, 5),
+          color,
+          life: random(0.35, 0.8)
+        });
+      }
+    }
+
+    function createFloatingText(text, x, y, color) {
+      floatingTexts.push({
+        text,
+        x,
+        y,
+        color,
+        life: 0.9
+      });
+    }
+
+    function resetGame() {
+      game.status = "running";
+      game.score = 0;
+      game.time = 30;
+      game.combo = 1;
+      game.level = 1;
+      game.eaten = 0;
+      game.missed = 0;
+      paused = false;
+      points.length = 0;
+      particles.length = 0;
+      floatingTexts.length = 0;
+      player.trail.length = 0;
+      spawnClock = 0;
+      attractClock = 0;
+      gamePanel.hidden = true;
+
+      for (let i = 0; i < 9; i += 1) {
+        createPoint(i === 0);
+      }
+
+      updateHud();
+    }
+
+    function endGame() {
+      game.status = "over";
+      game.best = Math.max(game.best, game.score);
+      gamePanel.hidden = false;
+      panelTitle.textContent = "TIME UP";
+      demoPoint.textContent = game.score;
+      panelResult.textContent = `Score ${game.score} / Best ${game.best} / Eaten ${game.eaten}`;
+      startButton.textContent = "PLAY AGAIN";
+      updateHud();
+    }
+
+    function eatPoint(point, index) {
+      const earned = Math.round(point.value * game.combo);
+      game.score += earned;
+      game.eaten += 1;
+      game.combo = clamp(game.combo + (point.bonus ? 0.35 : 0.16), 1, 5);
+      game.level = 1 + Math.floor(game.eaten / 8);
+      game.time = clamp(game.time + (point.bonus ? 1.2 : 0.35), 0, 45);
+      points.splice(index, 1);
+
+      createParticles(point.x, point.y, point.color, point.bonus ? 22 : 14);
+      createFloatingText(`+${earned}`, point.x, point.y, point.color);
+
+      if (point.bonus || game.eaten % 6 === 0) {
+        createPoint(true);
+      } else {
+        createPoint(false);
+      }
+
+      updateHud();
+    }
+
+    function missPoint(point, index) {
+      points.splice(index, 1);
+      game.combo = 1;
+      game.missed += 1;
+      createFloatingText("MISS", point.x, point.y, "#ff5f8f");
+      createPoint(false);
+      updateHud();
+    }
+
+    function updateGame(delta) {
+      if (game.status !== "running" || paused) {
+        return;
+      }
+
+      game.time -= delta;
+      if (game.time <= 0) {
+        game.time = 0;
+        endGame();
+        return;
+      }
+
+      spawnClock += delta;
+      attractClock += delta;
+      const spawnRate = Math.max(0.46, 1.15 - game.level * 0.07);
+      if (spawnClock > spawnRate && points.length < 13 + game.level) {
+        spawnClock = 0;
+        createPoint(false);
+      }
+
+      const follow = clamp(8 * delta, 0, 1);
+      player.x += (mouse.targetX - player.x) * follow;
+      player.y += (mouse.targetY - player.y) * follow;
+      player.radius = 17 + Math.sin(performance.now() * 0.01) * 1.5 + Math.min(game.combo, 5);
+      player.trail.unshift({ x: player.x, y: player.y, life: 1 });
+      if (player.trail.length > 22) {
+        player.trail.pop();
+      }
+
+      for (let i = points.length - 1; i >= 0; i -= 1) {
+        const point = points[i];
+        const magnet = distance(player.x, player.y, point.x, point.y) < 160 + game.level * 10;
+        const angleToPlayer = Math.atan2(player.y - point.y, player.x - point.x);
+        const magnetPower = magnet ? 48 + game.level * 10 + mouse.speed * 12 : 0;
+
+        point.vx += Math.cos(angleToPlayer) * magnetPower * delta;
+        point.vy += Math.sin(angleToPlayer) * magnetPower * delta;
+        point.vx *= 0.995;
+        point.vy *= 0.995;
+        point.x += point.vx * delta;
+        point.y += point.vy * delta;
+        point.pulse += delta * 7;
+        point.life -= delta;
+
+        if (point.x < point.radius || point.x > width - point.radius) {
+          point.vx *= -1;
+          point.x = clamp(point.x, point.radius, width - point.radius);
+        }
+
+        if (point.y < 108 || point.y > height - 64) {
+          point.vy *= -1;
+          point.y = clamp(point.y, 108, height - 64);
+        }
+
+        if (distance(player.x, player.y, point.x, point.y) < player.radius + point.radius) {
+          eatPoint(point, i);
+        } else if (point.life <= 0) {
+          missPoint(point, i);
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i -= 1) {
+        const particle = particles[i];
+        particle.life -= delta;
+        particle.x += particle.vx * delta;
+        particle.y += particle.vy * delta;
+        particle.vx *= 0.96;
+        particle.vy *= 0.96;
+        if (particle.life <= 0) {
+          particles.splice(i, 1);
+        }
+      }
+
+      for (let i = floatingTexts.length - 1; i >= 0; i -= 1) {
+        const text = floatingTexts[i];
+        text.life -= delta;
+        text.y -= 48 * delta;
+        if (text.life <= 0) {
+          floatingTexts.splice(i, 1);
+        }
+      }
+
+      player.trail.forEach((dot) => {
+        dot.life -= delta * 2.8;
+      });
+      player.trail = player.trail.filter((dot) => dot.life > 0);
+
+      updateHud();
+    }
+
+    function drawBackground() {
+      ctx.clearRect(0, 0, width, height);
+      ctx.save();
+      ctx.globalAlpha = 0.22;
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+      ctx.lineWidth = 1;
+
+      for (let x = 0; x < width; x += 44) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+
+      for (let y = 0; y < height; y += 44) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalAlpha = 0.1;
+      ctx.font = "900 15vw Segoe UI, Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#f7fbff";
+      ctx.fillText("POINT RUSH", width / 2, height / 2);
+      ctx.restore();
+    }
+
+    function drawPoint(point) {
+      const glow = point.radius + Math.sin(point.pulse) * 3;
+      const alpha = clamp(point.life / 1.4, 0.25, 1);
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.shadowColor = point.color;
+      ctx.shadowBlur = point.bonus ? 28 : 18;
+      ctx.fillStyle = point.color;
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, glow, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "rgba(6, 12, 18, 0.86)";
+      ctx.font = `900 ${point.bonus ? 15 : 12}px Segoe UI, Arial`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(point.bonus ? `+${point.value}` : point.letter, point.x, point.y + 0.5);
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.62)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, point.radius + 7, -Math.PI / 2, -Math.PI / 2 + (point.life / point.maxLife) * Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawPlayer() {
+      ctx.save();
+      player.trail.forEach((dot, index) => {
+        ctx.globalAlpha = dot.life * 0.34;
+        ctx.fillStyle = index % 2 === 0 ? "#45d7ff" : "#69f0ae";
+        ctx.beginPath();
+        ctx.arc(dot.x, dot.y, Math.max(4, player.radius * dot.life * 0.7), 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+
+      ctx.save();
+      ctx.shadowColor = "#45d7ff";
+      ctx.shadowBlur = 24;
+      const gradient = ctx.createRadialGradient(player.x - 6, player.y - 7, 2, player.x, player.y, player.radius + 8);
+      gradient.addColorStop(0, "#ffffff");
+      gradient.addColorStop(0.42, "#69f0ae");
+      gradient.addColorStop(1, "#45d7ff");
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.radius + 7, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(6, 12, 18, 0.88)";
+      ctx.font = "900 13px Segoe UI, Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(Math.round(game.combo * 10), player.x, player.y + 1);
+      ctx.restore();
+    }
+
+    function drawParticles() {
+      particles.forEach((particle) => {
+        ctx.save();
+        ctx.globalAlpha = clamp(particle.life, 0, 1);
+        ctx.fillStyle = particle.color;
+        ctx.beginPath();
+        ctx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    function drawFloatingTexts() {
+      floatingTexts.forEach((text) => {
+        ctx.save();
+        ctx.globalAlpha = clamp(text.life, 0, 1);
+        ctx.fillStyle = text.color;
+        ctx.shadowColor = text.color;
+        ctx.shadowBlur = 16;
+        ctx.font = "900 18px Segoe UI, Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text.text, text.x, text.y);
+        ctx.restore();
+      });
+    }
+
+    function drawPausedOverlay() {
+      if (!paused || game.status !== "running") {
+        return;
+      }
+
+      ctx.save();
+      ctx.fillStyle = "rgba(4, 8, 14, 0.42)";
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = "#f7fbff";
+      ctx.font = "900 48px Segoe UI, Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("PAUSED", width / 2, height / 2);
+      ctx.restore();
+    }
+
+    function draw() {
+      drawBackground();
+      points.forEach(drawPoint);
+      drawParticles();
+      drawPlayer();
+      drawFloatingTexts();
+      drawPausedOverlay();
+    }
+
+    function updateHud() {
+      scoreValue.textContent = game.score;
+      timeValue.textContent = game.time.toFixed(1);
+      comboValue.textContent = `x${game.combo.toFixed(2)}`;
+      levelValue.textContent = game.level;
+      stateValue.textContent = paused ? "PAUSED" : game.status.toUpperCase();
+
+      const next = points.reduce((best, point) => point.value > best.value ? point : best, { value: 0 });
+      targetText.textContent = game.status === "running"
+        ? `NEXT POINT +${next.value || 5}`
+        : "NEXT POINT +5";
+    }
+
+    function loop(now = 0) {
+      const delta = Math.min((now - lastFrame) / 1000 || 0, 0.05);
+      lastFrame = now;
+      updateGame(delta);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    function togglePause() {
+      if (game.status !== "running") {
+        return;
+      }
+
+      paused = !paused;
+      updateHud();
+    }
+
+    window.addEventListener("resize", resize);
+    window.addEventListener("pointermove", (event) => setMouse(event.clientX, event.clientY));
+    window.addEventListener("pointerdown", (event) => {
+      setMouse(event.clientX, event.clientY);
+      if (game.status !== "running") {
+        resetGame();
+      }
+    });
+
+    startButton.addEventListener("click", resetGame);
+    window.addEventListener("keydown", (event) => {
+      if (event.code === "Space") {
+        event.preventDefault();
+        togglePause();
+      }
+
+      if (event.key === "Enter" && game.status !== "running") {
+        resetGame();
+      }
+    });
+
+    resize();
+    updateHud();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
